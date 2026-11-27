@@ -1,22 +1,64 @@
 # BlinkShop
 
-Escrow-protected USDC checkout for social commerce on Solana.
+**Social attention → Blink → Checkout → On-chain escrow.**
+BlinkShop turns a product into a shareable Solana Blink, so people can buy
+right where they see it, and protects every payment with an on-chain escrow.
 
-Merchants sign in with email, create a product and share it as a Blink. Buyers
-pay in USDC from an embedded wallet, without needing SOL. The payment sits in
-an on-chain escrow until the buyer confirms delivery or the protection window
-ends. If the merchant never ships, the buyer gets a refund.
+## The problem
 
-- **Live demo:** TODO
+In social commerce, a buyer sees a product in a post and wants it now. But the
+path from "I want it" to "I paid" is long: click a link, leave the app, open
+another storefront, find the product again, pick a variant, fill in details.
+For crypto users it is worse: merchants paste wallet addresses or bolt on a
+payment gateway. Every context switch loses buyers. And once the buyer pays a
+stranger, nothing guarantees the product will ship.
+
+## The solution
+
+- **Every product is a Blink.** A merchant creates a product (USDC price, stock,
+  variants) and gets one link to share where customers already are.
+- **Checkout happens at the point of attention.** The buyer picks a variant and
+  quantity and pays in USDC on Solana, from Phantom through the Blink or from an
+  email-login embedded wallet. Product, price, variants, inventory, order
+  lifecycle and on-chain payment live in one flow.
+- **Payment proof is verified on-chain.** The server checks the real Solana
+  state before it confirms an order, instead of trusting the UI.
+- **New for Dev3pack: escrow.** Payments are locked in an Anchor program on
+  Solana. The buyer confirms delivery to release the funds, and gets a refund if
+  the merchant never ships. Embedded-wallet buyers do not need SOL: BlinkShop
+  sponsors the network fee.
+
+Target users: creators and small merchants selling apparel, merchandise,
+cosmetics, event passes or digital goods, and buyers who already use Solana
+wallets such as Phantom. BlinkShop does not replace a full e-commerce stack. It
+shortens the gap between social attention and a completed transaction.
+
+- **Live demo:** https://blinkshop.up.railway.app
 - **Demo video:** TODO
 - **Network:** Solana Devnet
 - **Escrow program ID:** `3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw`
   ([view on Solana Explorer](https://explorer.solana.com/address/3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw?cluster=devnet))
 - **Payment:** SPL USDC (Devnet)
-- **Auth and wallets:** Privy email login with an embedded Solana wallet;
-  Phantom through a Solana Action (Blink)
+- **Auth and wallets:** Phantom through a Solana Action (Blink); Privy email
+  login with an embedded Solana wallet
 
-## How it works
+## What was built for this hackathon
+
+BlinkShop started at UniHackfest 2026 (2nd place, Best Product & Business) as a
+Blink checkout that verified USDC payments on-chain. For Dev3pack we added:
+
+- the `blinkshop_escrow` Anchor program (create order, mark shipped, confirm
+  receipt, claim after the protection window, refund), deployed on Devnet;
+- sponsored checkout with embedded wallets, with strict server-side
+  verification and sponsor limits;
+- merchant dashboard actions, a buyer order-tracking page and revenue split
+  into released vs. in escrow.
+
+Known limitation: buyers who pay through Phantom are funded through escrow too,
+but the buyer-side confirm and refund buttons currently work only for
+embedded-wallet buyers.
+
+## How the escrow checkout works
 
 ```text
 Buyer opens Blink → server builds one create_order instruction
