@@ -1,22 +1,93 @@
 # BlinkShop
 
-Escrow-protected USDC checkout for social commerce on Solana.
+**Social attention → Blink → Checkout → On-chain escrow.**
+BlinkShop turns a product into a shareable Solana Blink, so people can buy
+right where they see it, and protects every payment with an on-chain escrow.
 
-Merchants sign in with email, create a product and share it as a Blink. Buyers
-pay in USDC from an embedded wallet, without needing SOL. The payment sits in
-an on-chain escrow until the buyer confirms delivery or the protection window
-ends. If the merchant never ships, the buyer gets a refund.
+## The problem
 
-- **Live demo:** TODO
+In social commerce, a buyer sees a product in a post and wants it now. But the
+path from "I want it" to "I paid" is long: click a link, leave the app, open
+another storefront, find the product again, pick a variant, fill in details.
+For crypto users it is worse: merchants paste wallet addresses or bolt on a
+payment gateway. Every context switch loses buyers. And once the buyer pays a
+stranger, nothing guarantees the product will ship.
+
+## The solution
+
+- **Every product is a Blink.** A merchant creates a product (USDC price, stock,
+  variants) and gets one link to share where customers already are.
+- **Checkout happens at the point of attention.** The buyer picks a variant and
+  quantity and pays in USDC on Solana, from Phantom through the Blink or from an
+  email-login embedded wallet. Product, price, variants, inventory, order
+  lifecycle and on-chain payment live in one flow.
+- **Payment proof is verified on-chain.** The server checks the real Solana
+  state before it confirms an order, instead of trusting the UI.
+- **New for Dev3pack: escrow.** Payments are locked in an Anchor program on
+  Solana. The buyer confirms delivery to release the funds, and gets a refund if
+  the merchant never ships. Embedded-wallet buyers do not need SOL: BlinkShop
+  sponsors the network fee.
+
+Target users: creators and small merchants selling apparel, merchandise,
+cosmetics, event passes or digital goods, and buyers who already use Solana
+wallets such as Phantom. BlinkShop does not replace a full e-commerce stack. It
+shortens the gap between social attention and a completed transaction.
+
+- **Live demo:** https://blinkshop.up.railway.app
 - **Demo video:** TODO
 - **Network:** Solana Devnet
 - **Escrow program ID:** `3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw`
   ([view on Solana Explorer](https://explorer.solana.com/address/3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw?cluster=devnet))
 - **Payment:** SPL USDC (Devnet)
-- **Auth and wallets:** Privy email login with an embedded Solana wallet;
-  Phantom through a Solana Action (Blink)
+- **Auth and wallets:** Phantom through a Solana Action (Blink); Privy email
+  login with an embedded Solana wallet
 
-## How it works
+## Try it
+
+1. **Merchant:** open the live demo, sign in with email and create a product.
+2. **Share:** copy the product's Blink link (`/blink/<product-id>`) and open it.
+3. **Buyer:** pick a variant and quantity and pay in USDC, with the email-login
+   embedded wallet or with Phantom. The payment is locked in escrow.
+4. **Merchant:** in the dashboard's Orders view, click **Mark shipped** on the
+   order.
+5. **Buyer:** open **Track your order** (`/order/<order-id>`) and click
+   **Confirm receipt**. The USDC is released to the merchant.
+
+### Notes for testers
+
+- **A new merchant must receive Devnet USDC once.** Send a small amount of
+  Devnet USDC to the merchant's payout wallet (shown in Settings), for example
+  from https://faucet.circle.com with Solana Devnet selected. Until then,
+  checkout fails with "The merchant Devnet USDC token account is not
+  configured."
+- **Buyers need Devnet USDC in their own wallet.** The embedded wallet needs no
+  SOL, because BlinkShop pays the network fee.
+- **Only the merchant who owns the product sees Mark shipped.** Buyers follow
+  their order on `/order/<order-id>`.
+- **Claim refund cannot be tried quickly on the live site.** The real windows
+  are 7 days to ship and 3 days of protection after shipping. The demo video
+  uses 120-second windows.
+- **Old data on the live site predates escrow.** Older products and orders are
+  test data from before escrow, and those old orders paid the merchant
+  directly.
+
+## What was built for this hackathon
+
+BlinkShop started at UniHackfest 2026 (2nd place, Best Product & Business) as a
+Blink checkout that verified USDC payments on-chain. For Dev3pack we added:
+
+- the `blinkshop_escrow` Anchor program (create order, mark shipped, confirm
+  receipt, claim after the protection window, refund), deployed on Devnet;
+- sponsored checkout with embedded wallets, with strict server-side
+  verification and sponsor limits;
+- merchant dashboard actions, a buyer order-tracking page and revenue split
+  into released vs. in escrow.
+
+Known limitation: buyers who pay through Phantom are funded through escrow too,
+but the buyer-side confirm and refund buttons currently work only for
+embedded-wallet buyers.
+
+## How the escrow checkout works
 
 ```text
 Buyer opens Blink → server builds one create_order instruction
@@ -116,6 +187,20 @@ your own local keypair, for local testing only. Do not commit that change.
 The hackathon deployment runs on Railway with **one replica**, `DATA_STORE=json`
 and a persistent volume mounted at `DATA_DIR`. The JSON store is not safe with
 more than one replica.
+
+## Known limitations
+
+- **Single-replica JSON store.** Reservations, signature uniqueness and sponsor
+  limits are only safe within one process.
+- **No `close_order`.** The order account's rent (about 0.00235 SOL per order)
+  is never recovered. The vault's rent is returned at release or refund.
+- **No buyer buttons for Phantom orders.** Buyers who pay through Phantom are
+  in escrow too, but Confirm receipt and Claim refund in BlinkShop work only
+  for embedded-wallet buyers.
+- **Public Devnet RPC can be slow.** Confirmations and status updates may lag.
+  The app retries the status sync a few times.
+- **Dependency audit.** `npm audit` in `Frontend/` reports 55 vulnerabilities
+  (25 moderate, 29 high, 1 critical). They have not been addressed yet.
 
 ## License
 
