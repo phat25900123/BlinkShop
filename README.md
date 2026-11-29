@@ -34,7 +34,7 @@ wallets such as Phantom. BlinkShop does not replace a full e-commerce stack. It
 shortens the gap between social attention and a completed transaction.
 
 - **Live demo:** https://blinkshop.up.railway.app
-- **Demo video:** TODO
+- **Demo video:** https://youtu.be/nAneUGq1Vxg
 - **Network:** Solana Devnet
 - **Escrow program ID:** `3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw`
   ([view on Solana Explorer](https://explorer.solana.com/address/3T1GHqWTm8DhvwsoxoYRy5mRDoHgR4zCoEuf2nVxZcmw?cluster=devnet))
