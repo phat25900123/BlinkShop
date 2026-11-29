@@ -42,6 +42,35 @@ shortens the gap between social attention and a completed transaction.
 - **Auth and wallets:** Phantom through a Solana Action (Blink); Privy email
   login with an embedded Solana wallet
 
+## Try it
+
+1. **Merchant:** open the live demo, sign in with email and create a product.
+2. **Share:** copy the product's Blink link (`/blink/<product-id>`) and open it.
+3. **Buyer:** pick a variant and quantity and pay in USDC, with the email-login
+   embedded wallet or with Phantom. The payment is locked in escrow.
+4. **Merchant:** in the dashboard's Orders view, click **Mark shipped** on the
+   order.
+5. **Buyer:** open **Track your order** (`/order/<order-id>`) and click
+   **Confirm receipt**. The USDC is released to the merchant.
+
+### Notes for testers
+
+- **A new merchant must receive Devnet USDC once.** Send a small amount of
+  Devnet USDC to the merchant's payout wallet (shown in Settings), for example
+  from https://faucet.circle.com with Solana Devnet selected. Until then,
+  checkout fails with "The merchant Devnet USDC token account is not
+  configured."
+- **Buyers need Devnet USDC in their own wallet.** The embedded wallet needs no
+  SOL, because BlinkShop pays the network fee.
+- **Only the merchant who owns the product sees Mark shipped.** Buyers follow
+  their order on `/order/<order-id>`.
+- **Claim refund cannot be tried quickly on the live site.** The real windows
+  are 7 days to ship and 3 days of protection after shipping. The demo video
+  uses 120-second windows.
+- **Old data on the live site predates escrow.** Older products and orders are
+  test data from before escrow, and those old orders paid the merchant
+  directly.
+
 ## What was built for this hackathon
 
 BlinkShop started at UniHackfest 2026 (2nd place, Best Product & Business) as a
@@ -158,6 +187,20 @@ your own local keypair, for local testing only. Do not commit that change.
 The hackathon deployment runs on Railway with **one replica**, `DATA_STORE=json`
 and a persistent volume mounted at `DATA_DIR`. The JSON store is not safe with
 more than one replica.
+
+## Known limitations
+
+- **Single-replica JSON store.** Reservations, signature uniqueness and sponsor
+  limits are only safe within one process.
+- **No `close_order`.** The order account's rent (about 0.00235 SOL per order)
+  is never recovered. The vault's rent is returned at release or refund.
+- **No buyer buttons for Phantom orders.** Buyers who pay through Phantom are
+  in escrow too, but Confirm receipt and Claim refund in BlinkShop work only
+  for embedded-wallet buyers.
+- **Public Devnet RPC can be slow.** Confirmations and status updates may lag.
+  The app retries the status sync a few times.
+- **Dependency audit.** `npm audit` in `Frontend/` reports 55 vulnerabilities
+  (25 moderate, 29 high, 1 critical). They have not been addressed yet.
 
 ## License
 
